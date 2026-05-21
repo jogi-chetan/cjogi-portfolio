@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        background: '#0A0A0A',
         surface: '#111111',
         border: '#1F1F1F',
         accent: {
