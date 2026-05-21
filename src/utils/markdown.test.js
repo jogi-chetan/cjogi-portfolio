@@ -50,4 +50,14 @@ describe('sortByDateDesc', () => {
     expect(sorted[1].title).toBe('Mid')
     expect(sorted[2].title).toBe('Old')
   })
+
+  it('sorts items without a date field to the end', () => {
+    const items = [
+      { title: 'Dated', date: '2024-01-01' },
+      { title: 'NoDate' },
+    ]
+    const sorted = sortByDateDesc(items)
+    expect(sorted[0].title).toBe('Dated')
+    expect(sorted[1].title).toBe('NoDate')
+  })
 })

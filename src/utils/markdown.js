@@ -11,6 +11,7 @@ import { marked } from 'marked'
 export function parseMarkdown(raw) {
   const { data, content } = matter(raw)
   const trimmed = content.trim()
+  // marked() is synchronous by default — do not call marked.setOptions({ async: true })
   const html = trimmed ? marked(trimmed) : ''
 
   // gray-matter parses YAML dates as Date objects; normalize them to YYYY-MM-DD strings
@@ -31,5 +32,12 @@ export function parseMarkdown(raw) {
  * @returns {Array}
  */
 export function sortByDateDesc(items) {
-  return [...items].sort((a, b) => new Date(b.date) - new Date(a.date))
+  return [...items].sort((a, b) => {
+    const da = new Date(a.date)
+    const db = new Date(b.date)
+    // Items missing or invalid date sort to the end
+    if (isNaN(db)) return -1
+    if (isNaN(da)) return 1
+    return db - da
+  })
 }
