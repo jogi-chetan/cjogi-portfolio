@@ -1,5 +1,50 @@
-import matter from 'gray-matter'
 import { marked } from 'marked'
+
+/**
+ * Parses a YAML frontmatter value string into a JS value.
+ * Handles: quoted strings, arrays, booleans, numbers, bare strings.
+ */
+function parseValue(val) {
+  val = val.trim()
+  // Quoted string
+  if ((val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))) {
+    return val.slice(1, -1)
+  }
+  // Flow-style array [item1, item2]
+  if (val.startsWith('[') && val.endsWith(']')) {
+    return val.slice(1, -1).split(',').map(s => s.trim()).filter(Boolean)
+  }
+  // Boolean
+  if (val === 'true') return true
+  if (val === 'false') return false
+  // Number
+  if (val !== '' && !isNaN(val)) return Number(val)
+  // Everything else (bare strings, dates) — return as string
+  return val
+}
+
+/**
+ * Splits a raw markdown string into frontmatter data and body content.
+ * Browser-safe: no Node.js dependencies.
+ */
+function parseFrontmatter(raw) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/)
+  if (!match) return { data: {}, content: raw }
+
+  const [, frontmatter, content] = match
+  const data = {}
+
+  for (const line of frontmatter.split('\n')) {
+    const colonIdx = line.indexOf(':')
+    if (colonIdx === -1) continue
+    const key = line.slice(0, colonIdx).trim()
+    const val = line.slice(colonIdx + 1).trim()
+    if (key) data[key] = parseValue(val)
+  }
+
+  return { data, content }
+}
 
 /**
  * Parses a raw markdown string with frontmatter.
@@ -9,20 +54,11 @@ import { marked } from 'marked'
  * @returns {{ html: string, [key: string]: any }}
  */
 export function parseMarkdown(raw) {
-  const { data, content } = matter(raw)
+  const { data, content } = parseFrontmatter(raw)
   const trimmed = content.trim()
   // marked() is synchronous by default — do not call marked.setOptions({ async: true })
   const html = trimmed ? marked(trimmed) : ''
-
-  // gray-matter parses YAML dates as Date objects; normalize them to YYYY-MM-DD strings
-  const normalized = Object.fromEntries(
-    Object.entries(data).map(([k, v]) => [
-      k,
-      v instanceof Date ? v.toISOString().slice(0, 10) : v,
-    ])
-  )
-
-  return { ...normalized, html }
+  return { ...data, html }
 }
 
 /**

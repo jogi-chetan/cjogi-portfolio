@@ -12,7 +12,6 @@
     "test:ui": "vitest --ui"
   },
   "dependencies": {
-    "gray-matter": "^4.0.3",
     "marked": "^18.0.4",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
